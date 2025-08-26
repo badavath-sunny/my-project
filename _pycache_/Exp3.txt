@@ -1,0 +1,63 @@
+>Configure file
+change three main settings in each file
+
+>config\server.properties
+broker.id=0
+listeners=PLAINTEXT://:9092
+log.dirs=.\data\kafka-logs-0
+zookeeper.connect=localhost:2181
+
+>config\server-1.properties
+broker.id=1
+listeners=PLAINTEXT://:9093
+log.dirs=.\data\kafka-logs-1
+zookeeper.connect=localhost:2181
+
+>config\server-2.properties
+broker.id=2
+listeners=PLAINTEXT://:9094
+log.dirs=.\data\kafka-logs-2
+zookeeper.connect=localhost:2181
+
+
+
+>from kafka root
+.\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
+>from kafka root
+.\bin\windows\kafka-server-start.bat .\config\server.properties
+.\bin\windows\kafka-server-start.bat .\config\server-1.properties
+.\bin\windows\kafka-server-start.bat .\config\server-2.properties
+>from kafka root
+.\bin\windows\zookeeper-shell.bat localhost:2181
+ls /brokers/ids
+>Verify the Cluster
+bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092
+(You should see multiple broker IDs listed.)
+>creating a topic across multiple brokers
+.\bin\windows\kafka-topics.bat --create `
+  --topic multi-broker-topic `
+  --bootstrap-server localhost:9092 `
+  --replication-factor 3 `
+  --partitions 3
+>Describe the topic
+.\bin\windows\kafka-topics.bat --describe `
+  --topic multi-broker-topic `
+  --bootstrap-server localhost:9092
+>Start a consumer
+.\bin\windows\kafka-console-consumer.bat `
+  --bootstrap-server localhost:9092 `
+  --topic multi-broker-topic `
+  --group demo-group `
+  --from-beginning
+>Produce messages 
+.\bin\windows\kafka-console-producer.bat `
+  --broker-list localhost:9092,localhost:9093,localhost:9094 `
+  --topic multi-broker-topic
+>Produce with keys (to see partitioning via key hashing):
+.\bin\windows\kafka-console-producer.bat `
+  --broker-list localhost:9092,localhost:9093,localhost:9094 `
+  --topic multi-broker-topic `
+  --property "parse.key=true" `
+  --property "key.separator=:"
+
+
